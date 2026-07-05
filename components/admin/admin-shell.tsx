@@ -3,7 +3,16 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, LogOut, Menu, Search, UserRound, X } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  Hexagon,
+  LogOut,
+  Menu,
+  Search,
+  UserRound,
+  X,
+} from "lucide-react";
 import {
   getVisibleAdminNavItems,
   profileMenuItems,
@@ -26,7 +35,7 @@ type AdminShellProps = {
 
 export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const navItems = useMemo(
@@ -34,17 +43,21 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
     [user.role],
   );
 
-  const sidebar = (
+  const sidebar = (forceExpanded = false) => {
+    const isCollapsed = forceExpanded ? false : collapsed;
+
+    return (
     <TooltipProvider delayDuration={100}>
       <aside
         className={cn(
           "flex h-full flex-col border-r border-panel-border bg-sidebar text-xs shadow-sm transition-[width]",
-          collapsed ? "w-[4.5rem]" : "w-56",
+          isCollapsed ? "w-[4.5rem]" : "w-56",
         )}
       >
-        <div className="flex h-14 items-center justify-center border-b border-panel-border">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md border-2 border-admin-orange text-lg font-black text-admin-orange">
-            W
+        <div className="flex h-10 items-center justify-center border-b border-panel-border">
+          <div className="relative flex h-8 w-8 items-center justify-center text-admin-orange">
+            <Hexagon className="absolute h-8 w-8 stroke-[2.5]" />
+            <span className="text-sm font-black leading-none">W</span>
           </div>
         </div>
         <nav className="flex-1 overflow-y-auto py-3">
@@ -57,7 +70,7 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
                 isActive(pathname, child.href),
               );
 
-              if (collapsed) {
+              if (isCollapsed) {
                 return (
                   <div key={itemKey}>
                     {item.children.map((child) => (
@@ -117,7 +130,7 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
 
             const active = isActive(pathname, href);
 
-            if (collapsed) {
+            if (isCollapsed) {
               return (
                 <CollapsedNavLink
                   key={href}
@@ -148,71 +161,83 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
         </nav>
       </aside>
     </TooltipProvider>
-  );
+    );
+  };
 
   return (
     <div className="min-h-screen bg-workspace">
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center bg-admin-orange text-white shadow-sm">
+      <header
+        className={cn(
+          "fixed right-0 top-0 z-40 flex h-10 items-center bg-admin-orange text-white shadow-sm",
+          "left-0 md:left-[4.5rem]",
+          !collapsed && "md:left-56",
+        )}
+      >
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="ml-2 text-white hover:bg-white/15 hover:text-white md:hidden"
+          className="ml-2 h-8 w-8 text-white hover:bg-white/15 hover:text-white md:hidden"
           onClick={() => setMobileOpen(true)}
           aria-label="Open menu"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-6 w-6" />
         </Button>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="ml-2 hidden text-white hover:bg-white/15 hover:text-white md:inline-flex"
+          className="ml-2 hidden h-8 w-8 text-white hover:bg-white/15 hover:text-white md:inline-flex"
           onClick={() => setCollapsed((value) => !value)}
           aria-label="Toggle menu"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-6 w-6" />
         </Button>
-        <div className="ml-3 text-sm font-semibold">Web Application</div>
-        <div className="ml-auto flex items-center gap-1 pr-3">
+        <div className="ml-auto flex h-full items-center gap-1 pr-3">
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="text-white hover:bg-white/15 hover:text-white"
+            className="h-8 w-8 text-white hover:bg-white/15 hover:text-white"
             aria-label="Search"
           >
-            <Search className="h-5 w-5" />
+            <Search className="h-5 w-5 stroke-[1.75]" />
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="text-white hover:bg-white/15 hover:text-white"
+            className="relative h-8 w-8 text-white hover:bg-white/15 hover:text-white"
             aria-label="Notifications"
           >
-            <Bell className="h-5 w-5" />
+            <Bell className="h-5 w-5 stroke-[1.75]" />
+            <span className="absolute right-1 top-0 flex h-3.5 min-w-3.5 items-center justify-center rounded-full border border-admin-orange bg-white px-0.5 text-[9px] font-bold leading-none text-admin-orange">
+              1
+            </span>
           </Button>
           <div className="relative">
             <Button
               type="button"
               variant="ghost"
-              className="h-10 text-white hover:bg-white/15 hover:text-white"
+              size="icon"
+              className="h-8 w-8 text-white hover:bg-white/15 hover:text-white"
               onClick={() => setProfileOpen((value) => !value)}
               aria-expanded={profileOpen}
               aria-haspopup="menu"
             >
-              <UserRound className="h-5 w-5" />
-              <span className="hidden max-w-36 truncate md:inline">
-                {user.name}
-              </span>
-              <ChevronDown className="h-4 w-4" />
+              <UserRound className="h-6 w-6 stroke-[1.75]" />
+              <span className="sr-only">{user.name}</span>
             </Button>
             {profileOpen ? (
               <div
                 role="menu"
-                className="absolute right-0 top-12 w-48 rounded-md border border-panel-border bg-white py-1 text-sm text-foreground shadow-lg"
+                className="absolute right-0 top-9 w-48 rounded-md border border-panel-border bg-white py-1 text-sm text-foreground shadow-lg"
               >
+                <div className="flex items-center gap-2 border-b border-panel-border px-3 py-2 text-xs text-muted">
+                  <UserRound className="h-4 w-4" />
+                  <span className="truncate">{user.name}</span>
+                  <ChevronDown className="ml-auto h-3.5 w-3.5" />
+                </div>
                 {profileMenuItems.map((item) =>
                   "href" in item ? (
                     <Link
@@ -244,11 +269,11 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
         </div>
       </header>
 
-      <div className="flex pt-14">
-        <div className="fixed bottom-6 top-14 hidden md:block">{sidebar}</div>
+      <div className="flex pt-10">
+        <div className="fixed bottom-6 top-0 hidden md:block">{sidebar()}</div>
         <main
           className={cn(
-            "min-h-[calc(100vh-3.5rem)] flex-1 p-4 transition-[padding] md:p-6",
+            "min-h-[calc(100vh-2.5rem)] flex-1 p-4 transition-[padding] md:p-6",
             collapsed ? "md:pl-[6rem]" : "md:pl-[15.5rem]",
           )}
         >
@@ -279,7 +304,7 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
             >
               <X className="h-5 w-5" />
             </Button>
-            {sidebar}
+            {sidebar(true)}
           </div>
         </div>
       ) : null}
