@@ -29,6 +29,8 @@ The first version includes:
 - Status-based account control
 - No hard delete from the UI
 - Seeded default Admin user
+- Magento-inspired admin theme based on the provided screenshot
+- Collapsible sidebar navigation
 
 The first version does not include:
 
@@ -146,16 +148,36 @@ The application should prevent accidental lockout by disallowing an Admin from c
 
 ## UI Design
 
-The app should feel like an operational admin starter, not a marketing page.
+The app should feel like an operational admin starter, not a marketing page. The visual reference is the provided Magento-style admin screenshot: orange application chrome, white icon navigation, light gray workspace, dense dashboard panels, and bright metric tiles.
 
 Visual direction:
 
 - compact dashboard layout
-- clear sidebar or top navigation
-- restrained neutral surface colors
+- orange top application bar
+- white left sidebar with icon-first navigation
+- sidebar menu can collapse and expand from a hamburger/menu button
+- collapsed sidebar keeps icons visible and hides menu labels
+- expanded sidebar shows icons and labels
+- light gray page workspace with white panels
+- thin borders and subtle shadows rather than large rounded cards
+- bright dashboard KPI tiles using blue, red, cyan, purple, and yellow accents
 - role and status badges
 - dialogs or focused panels for create/edit
 - accessible form labels and validation messages
+
+Primary layout:
+
+- fixed-height orange header with app logo, sidebar toggle, search icon, notification icon, and user/profile menu area
+- left sidebar containing dashboard and user management navigation
+- main content area with page header, summary cards, filters, and tables
+- orange footer bar may be used to echo the screenshot, but it should not interfere with dashboard usability
+
+Sidebar behavior:
+
+- desktop default: expanded or icon rail depending on saved client preference
+- collapsed state: narrow rail with icons and tooltips
+- mobile: sidebar opens as an overlay sheet/drawer
+- menu state is client-side UI state and should not affect authentication or authorization
 
 Use shadcn-style primitives for:
 
@@ -168,6 +190,10 @@ Use shadcn-style primitives for:
 - dialog
 - select
 - alert
+- sheet or drawer for mobile sidebar
+- tooltip for collapsed sidebar icons
+
+Use lucide-react icons for the sidebar, header actions, and user-management controls where possible.
 
 Tailwind 4 should remain CSS-first, following the existing global stylesheet setup.
 
