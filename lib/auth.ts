@@ -1,7 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { getSessionCookie } from "@/lib/session";
 
 export type CurrentUser = {
@@ -23,6 +23,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     return null;
   }
 
+  const prisma = getPrisma();
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
     select: {
