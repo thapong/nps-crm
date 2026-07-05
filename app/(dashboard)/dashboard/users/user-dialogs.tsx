@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { UserDTO } from "@/lib/users";
+import { getUserDialogOpen } from "@/lib/dialog-state";
 import type { UserActionState } from "@/lib/validation/users";
 
 const initialState: UserActionState = {};
@@ -30,14 +31,43 @@ const roles = ["ADMIN", "USER"] as const;
 const statuses = ["ACTIVE", "PENDING", "INACTIVE", "SUSPENDED"] as const;
 
 export function CreateUserDialog() {
-  const [open, setOpen] = useState(false);
+  const [requestedOpen, setRequestedOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+
+  function handleOpenChange(nextOpen: boolean) {
+    setRequestedOpen(nextOpen);
+
+    if (nextOpen) {
+      setFormKey((key) => key + 1);
+    }
+  }
+
+  return (
+    <CreateUserDialogState
+      key={formKey}
+      requestedOpen={requestedOpen}
+      onOpenChange={handleOpenChange}
+    />
+  );
+}
+
+function CreateUserDialogState({
+  requestedOpen,
+  onOpenChange,
+}: {
+  requestedOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [state, action, pending] = useActionState(
     createUserAction,
     initialState,
   );
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={getUserDialogOpen(requestedOpen, state)}
+      onOpenChange={onOpenChange}
+    >
       <DialogTrigger asChild>
         <Button>
           <Plus className="h-4 w-4" />
@@ -64,14 +94,46 @@ export function CreateUserDialog() {
 }
 
 export function EditUserDialog({ user }: { user: UserDTO }) {
-  const [open, setOpen] = useState(false);
+  const [requestedOpen, setRequestedOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+
+  function handleOpenChange(nextOpen: boolean) {
+    setRequestedOpen(nextOpen);
+
+    if (nextOpen) {
+      setFormKey((key) => key + 1);
+    }
+  }
+
+  return (
+    <EditUserDialogState
+      key={formKey}
+      requestedOpen={requestedOpen}
+      onOpenChange={handleOpenChange}
+      user={user}
+    />
+  );
+}
+
+function EditUserDialogState({
+  requestedOpen,
+  onOpenChange,
+  user,
+}: {
+  requestedOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  user: UserDTO;
+}) {
   const [state, action, pending] = useActionState(
     updateUserAction,
     initialState,
   );
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={getUserDialogOpen(requestedOpen, state)}
+      onOpenChange={onOpenChange}
+    >
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <Edit3 className="h-4 w-4" />
