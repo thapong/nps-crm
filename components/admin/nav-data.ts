@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users } from "lucide-react";
+import { LayoutDashboard, Settings, Users } from "lucide-react";
 
 export const adminNavItems = [
   {
@@ -7,9 +7,15 @@ export const adminNavItems = [
     icon: LayoutDashboard,
   },
   {
-    href: "/dashboard/users",
-    label: "Users",
-    icon: Users,
-    adminOnly: true,
+    label: "Settings",
+    icon: Settings,
+    children: [
+      {
+        href: "/dashboard/users",
+        label: "Users",
+        icon: Users,
+        adminOnly: true,
+      },
+    ],
   },
 ];

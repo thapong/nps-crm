@@ -27,7 +27,14 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const navItems = useMemo(
     () =>
-      adminNavItems.filter((item) => !item.adminOnly || user.role === "ADMIN"),
+      adminNavItems
+        .map((item) => ({
+          ...item,
+          children: item.children?.filter(
+            (child) => !child.adminOnly || user.role === "ADMIN",
+          ),
+        }))
+        .filter((item) => "href" in item || (item.children?.length ?? 0) > 0),
     [user.role],
   );
 
@@ -47,33 +54,99 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
         <nav className="flex-1 overflow-y-auto py-3">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
-            const link = (
+            const itemKey = "href" in item ? item.href : item.label;
+
+            if (item.children?.length) {
+              const groupActive = item.children.some((child) =>
+                isActive(pathname, child.href),
+              );
+
+              if (collapsed) {
+                return (
+                  <div key={itemKey}>
+                    {item.children.map((child) => (
+                      <CollapsedNavLink
+                        key={child.href}
+                        active={isActive(pathname, child.href)}
+                        href={child.href}
+                        icon={Icon}
+                        label={`${item.label} / ${child.label}`}
+                        onNavigate={() => setMobileOpen(false)}
+                      />
+                    ))}
+                  </div>
+                );
+              }
+
+              return (
+                <div key={itemKey} className="mb-2">
+                  <div
+                    className={cn(
+                      "mx-2 flex h-9 items-center gap-3 rounded-md px-3 font-semibold text-muted",
+                      groupActive && "text-admin-orange",
+                    )}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" />
+                    <span>{item.label}</span>
+                  </div>
+                  <div className="ml-8">
+                    {item.children.map((child) => {
+                      const ChildIcon = child.icon;
+                      return (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          onClick={() => setMobileOpen(false)}
+                          className={cn(
+                            "mx-2 mb-1 flex h-9 items-center gap-2 rounded-md px-3 font-medium text-muted transition-colors hover:bg-sidebar-active hover:text-admin-orange",
+                            isActive(pathname, child.href) &&
+                              "bg-sidebar-active text-admin-orange",
+                          )}
+                        >
+                          <ChildIcon className="h-4 w-4 shrink-0" />
+                          <span>{child.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }
+
+            const href = "href" in item ? item.href : undefined;
+
+            if (!href) {
+              return null;
+            }
+
+            const active = isActive(pathname, href);
+
+            if (collapsed) {
+              return (
+                <CollapsedNavLink
+                  key={href}
+                  active={active}
+                  href={href}
+                  icon={Icon}
+                  label={item.label}
+                  onNavigate={() => setMobileOpen(false)}
+                />
+              );
+            }
+
+            return (
               <Link
-                href={item.href}
+                key={href}
+                href={href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
                   "mx-2 mb-1 flex h-11 items-center gap-3 rounded-md px-3 font-medium text-muted transition-colors hover:bg-sidebar-active hover:text-admin-orange",
                   active && "bg-sidebar-active text-admin-orange",
-                  collapsed && "justify-center px-0",
                 )}
               >
                 <Icon className="h-5 w-5 shrink-0" />
-                {!collapsed ? <span>{item.label}</span> : null}
+                <span>{item.label}</span>
               </Link>
-            );
-
-            if (!collapsed) {
-              return <div key={item.href}>{link}</div>;
-            }
-
-            return (
-              <Tooltip key={item.href}>
-                <TooltipTrigger asChild>{link}</TooltipTrigger>
-                <TooltipContent side="right">{item.label}</TooltipContent>
-              </Tooltip>
             );
           })}
         </nav>
@@ -183,4 +256,42 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
       ) : null}
     </div>
   );
+}
+
+function CollapsedNavLink({
+  active,
+  href,
+  icon: Icon,
+  label,
+  onNavigate,
+}: {
+  active: boolean;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  onNavigate: () => void;
+}) {
+  const link = (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      className={cn(
+        "mx-2 mb-1 flex h-11 items-center justify-center rounded-md px-0 font-medium text-muted transition-colors hover:bg-sidebar-active hover:text-admin-orange",
+        active && "bg-sidebar-active text-admin-orange",
+      )}
+    >
+      <Icon className="h-5 w-5 shrink-0" />
+    </Link>
+  );
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function isActive(pathname: string, href: string) {
+  return pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
 }
