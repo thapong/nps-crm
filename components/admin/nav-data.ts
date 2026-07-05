@@ -1,5 +1,7 @@
 import { LayoutDashboard, Settings, Users } from "lucide-react";
 
+type UserRole = "ADMIN" | "USER";
+
 export const adminNavItems = [
   {
     href: "/dashboard",
@@ -19,3 +21,19 @@ export const adminNavItems = [
     ],
   },
 ];
+
+export const profileMenuItems = [
+  { label: "Profile", href: "/dashboard/profile" },
+  { label: "Logout", action: "logout" },
+] as const;
+
+export function getVisibleAdminNavItems(role: UserRole) {
+  return adminNavItems
+    .map((item) => ({
+      ...item,
+      children: item.children?.filter(
+        (child) => !child.adminOnly || role === "ADMIN",
+      ),
+    }))
+    .filter((item) => "href" in item || (item.children?.length ?? 0) > 0);
+}

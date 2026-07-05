@@ -3,8 +3,11 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, Menu, Search, UserRound, X } from "lucide-react";
-import { adminNavItems } from "@/components/admin/nav-data";
+import { Bell, ChevronDown, LogOut, Menu, Search, UserRound, X } from "lucide-react";
+import {
+  getVisibleAdminNavItems,
+  profileMenuItems,
+} from "@/components/admin/nav-data";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -25,16 +28,9 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const navItems = useMemo(
-    () =>
-      adminNavItems
-        .map((item) => ({
-          ...item,
-          children: item.children?.filter(
-            (child) => !child.adminOnly || user.role === "ADMIN",
-          ),
-        }))
-        .filter((item) => "href" in item || (item.children?.length ?? 0) > 0),
+    () => getVisibleAdminNavItems(user.role),
     [user.role],
   );
 
@@ -197,21 +193,54 @@ export function AdminShell({ children, user, logoutAction }: AdminShellProps) {
           >
             <Bell className="h-5 w-5" />
           </Button>
-          <div className="hidden items-center gap-2 px-2 text-sm md:flex">
-            <UserRound className="h-5 w-5" />
-            <span className="max-w-36 truncate">{user.name}</span>
-          </div>
-          <form action={logoutAction}>
+          <div className="relative">
             <Button
-              type="submit"
+              type="button"
               variant="ghost"
-              size="icon"
-              className="text-white hover:bg-white/15 hover:text-white"
-              aria-label="Sign out"
+              className="h-10 text-white hover:bg-white/15 hover:text-white"
+              onClick={() => setProfileOpen((value) => !value)}
+              aria-expanded={profileOpen}
+              aria-haspopup="menu"
             >
-              <LogOut className="h-5 w-5" />
+              <UserRound className="h-5 w-5" />
+              <span className="hidden max-w-36 truncate md:inline">
+                {user.name}
+              </span>
+              <ChevronDown className="h-4 w-4" />
             </Button>
-          </form>
+            {profileOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 top-12 w-48 rounded-md border border-panel-border bg-white py-1 text-sm text-foreground shadow-lg"
+              >
+                {profileMenuItems.map((item) =>
+                  "href" in item ? (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      role="menuitem"
+                      className="flex items-center gap-2 px-3 py-2 hover:bg-workspace"
+                      onClick={() => setProfileOpen(false)}
+                    >
+                      <UserRound className="h-4 w-4 text-muted" />
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <form key={item.label} action={logoutAction}>
+                      <button
+                        type="submit"
+                        role="menuitem"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-workspace"
+                      >
+                        <LogOut className="h-4 w-4 text-muted" />
+                        {item.label}
+                      </button>
+                    </form>
+                  ),
+                )}
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 
@@ -293,5 +322,7 @@ function CollapsedNavLink({
 }
 
 function isActive(pathname: string, href: string) {
-  return pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+  return (
+    pathname === href || (href !== "/dashboard" && pathname.startsWith(href))
+  );
 }
