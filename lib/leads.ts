@@ -121,7 +121,7 @@ const leadListSelect = {
 const leadDetailSelect = {
   ...leadListSelect,
   activities: {
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
     select: {
       id: true,
       leadId: true,
@@ -132,7 +132,7 @@ const leadDetailSelect = {
     },
   },
   images: {
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
     select: {
       id: true,
       leadId: true,
@@ -474,6 +474,31 @@ export async function addLeadActivity(
   });
 
   return activity;
+}
+
+export async function addLeadImage(
+  actor: LeadActor,
+  leadId: string,
+  input: { filePath: string; fileName: string },
+) {
+  const prisma = getPrisma();
+  await requireAccessibleLead(leadId, actor);
+  const image = await prisma.leadImage.create({
+    data: {
+      leadId,
+      filePath: input.filePath,
+      fileName: input.fileName,
+    },
+    select: {
+      id: true,
+      leadId: true,
+      filePath: true,
+      fileName: true,
+      createdAt: true,
+    },
+  });
+
+  return image;
 }
 
 export function isUniqueConstraintError(error: unknown) {
