@@ -18,17 +18,118 @@ enum UserStatus {
   SUSPENDED
 }
 
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  LOST
+  CONVERTED
+}
+
+enum LeadActivityType {
+  NOTE
+  CALL
+  EMAIL
+  MEETING
+}
+
 model User {
-  id           String     @id @default(cuid())
-  email        String     @unique
-  name         String
-  passwordHash String
-  role         Role       @default(USER)
-  status       UserStatus @default(PENDING)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id              String           @id @default(cuid())
+  email           String           @unique
+  name            String
+  passwordHash    String
+  role            Role             @default(USER)
+  status          UserStatus       @default(PENDING)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  createdLeads    Lead[]           @relation("LeadCreatedBy")
+  assignedLeads   Lead[]           @relation("LeadAssignee")
+  teamMemberships TeamMembership[]
 
   @@index([role])
   @@index([status])
   @@map("users")
+}
+
+model Team {
+  id              String           @id @default(cuid())
+  name            String
+  slug            String           @unique
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  teamMemberships TeamMembership[]
+
+  @@map("teams")
+}
+
+model TeamMembership {
+  id        String   @id @default(cuid())
+  teamId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([teamId])
+  @@index([userId])
+  @@map("team_memberships")
+}
+
+model Lead {
+  id             String     @id @map("lead_number")
+  companyName    String
+  contactName    String?
+  contactPhone   String?
+  contactEmail   String?
+  lineId         String?
+  province       String?
+  city           String?
+  address        String?    @db.Text
+  status         LeadStatus @default(NEW)
+  source         String?
+  estimatedValue Decimal?   @db.Decimal(18, 2)
+  notes          String?    @db.Text
+  createdById    String
+  assigneeId     String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  createdBy  User           @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignee   User?          @relation("LeadAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  activities LeadActivity[]
+  images     LeadImage[]
+
+  @@index([status])
+  @@index([createdById])
+  @@index([assigneeId])
+  @@map("leads")
+}
+
+model LeadActivity {
+  id           String           @id @default(cuid())
+  leadId       String
+  type         LeadActivityType
+  description  String           @db.Text
+  followUpDate DateTime?
+  createdAt    DateTime         @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@map("lead_activities")
+}
+
+model LeadImage {
+  id        String   @id @default(cuid())
+  leadId    String
+  filePath  String   @db.VarChar(512)
+  fileName  String   @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@map("lead_images")
 }

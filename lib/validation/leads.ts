@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { roleSchema } from "@/lib/validation/auth";
 
 export const leadStatusSchema = z.enum([
   "NEW",
