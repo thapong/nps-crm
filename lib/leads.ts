@@ -38,6 +38,11 @@ type LeadBaseDTO = {
   source: string | null;
   estimatedValue: number | null;
   notes: string | null;
+  customerId: string | null;
+  customer: {
+    id: string;
+    companyName: string;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
   createdBy: LeadUserRef;
@@ -100,6 +105,13 @@ const leadListSelect = {
   source: true,
   estimatedValue: true,
   notes: true,
+  customerId: true,
+  customer: {
+    select: {
+      id: true,
+      companyName: true,
+    },
+  },
   createdAt: true,
   updatedAt: true,
   createdBy: {
@@ -195,6 +207,8 @@ function toLeadBaseDto(record: LeadListRecord): LeadBaseDTO {
     source: record.source,
     estimatedValue: record.estimatedValue ? record.estimatedValue.toNumber() : null,
     notes: record.notes,
+    customerId: record.customerId,
+    customer: record.customer,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     createdBy: record.createdBy,
