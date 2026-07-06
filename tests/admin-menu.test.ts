@@ -9,6 +9,10 @@ describe("adminNavItems", () => {
     expect(settings?.children).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          href: "/dashboard/customers",
+          label: "Customers",
+        }),
+        expect.objectContaining({
           href: "/dashboard/leads",
           label: "Leads",
         }),

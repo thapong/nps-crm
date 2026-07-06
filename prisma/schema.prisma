@@ -33,6 +33,45 @@ enum LeadActivityType {
   MEETING
 }
 
+enum CustomerType {
+  COMPANY
+  INDIVIDUAL
+  GOVERNMENT
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  HOLD
+  BLACKLIST
+}
+
+enum CustomerBranchType {
+  HEAD_OFFICE
+  BRANCH
+}
+
+enum CustomerPaymentMethod {
+  CASH
+  TRANSFER
+  CHEQUE
+  CREDIT_CARD
+}
+
+enum CustomerVatMode {
+  EXCLUDED
+  INCLUDED
+  NO_VAT
+}
+
+enum CustomerContactType {
+  PURCHASING
+  ACCOUNTING
+  DELIVERY
+  DECISION_MAKER
+  OTHER
+}
+
 model User {
   id              String           @id @default(cuid())
   email           String           @unique
@@ -44,6 +83,8 @@ model User {
   updatedAt       DateTime         @updatedAt
   createdLeads    Lead[]           @relation("LeadCreatedBy")
   assignedLeads   Lead[]           @relation("LeadAssignee")
+  createdCustomers Customer[]      @relation("CustomerCreatedBy")
+  assignedCustomers Customer[]     @relation("CustomerAssignee")
   teamMemberships TeamMembership[]
 
   @@index([role])
@@ -93,17 +134,20 @@ model Lead {
   notes          String?    @db.Text
   createdById    String
   assigneeId     String?
+  customerId     String?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
   createdBy  User           @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   assignee   User?          @relation("LeadAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  customer   Customer?      @relation("LeadCustomer", fields: [customerId], references: [id], onDelete: SetNull)
   activities LeadActivity[]
   images     LeadImage[]
 
   @@index([status])
   @@index([createdById])
   @@index([assigneeId])
+  @@index([customerId])
   @@map("leads")
 }
 
@@ -132,4 +176,91 @@ model LeadImage {
 
   @@index([leadId])
   @@map("lead_images")
+}
+
+model Customer {
+  id                  String                @id @map("customer_code")
+  customerType        CustomerType          @default(COMPANY)
+  companyName         String
+  taxId               String?
+  branchType          CustomerBranchType    @default(HEAD_OFFICE)
+  branchCode          String?
+  branchName          String?
+  billingAddress      String                @db.Text
+  billingProvince     String?
+  billingCity         String?
+  billingPostalCode   String?
+  source              String?
+  status              CustomerStatus        @default(ACTIVE)
+  paymentTerms        String?
+  paymentMethod       CustomerPaymentMethod?
+  creditLimit         Decimal?              @db.Decimal(18, 2)
+  priceLevel          String?
+  currency            String                @default("THB")
+  vatMode             CustomerVatMode       @default(EXCLUDED)
+  withholdingTax      Boolean               @default(false)
+  defaultValidityDays Int                   @default(15)
+  notes               String?               @db.Text
+  createdById         String
+  assigneeId          String?
+  convertedFromLeadId String?               @unique
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  createdBy User              @relation("CustomerCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignee  User?             @relation("CustomerAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  leads     Lead[]            @relation("LeadCustomer")
+  contacts  CustomerContact[]
+  shipTos   CustomerShipTo[]
+
+  @@index([customerType])
+  @@index([status])
+  @@index([createdById])
+  @@index([assigneeId])
+  @@map("customers")
+}
+
+model CustomerContact {
+  id         String              @id @default(cuid())
+  customerId String
+  name       String
+  position   String?
+  department String?
+  phone      String?
+  email      String?
+  lineId     String?
+  type       CustomerContactType @default(OTHER)
+  isPrimary  Boolean             @default(false)
+  notes      String?             @db.Text
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([isPrimary])
+  @@map("customer_contacts")
+}
+
+model CustomerShipTo {
+  id                  String   @id @default(cuid())
+  customerId          String
+  name                String
+  contactName         String?
+  phone               String?
+  address             String   @db.Text
+  province            String?
+  city                String?
+  postalCode          String?
+  isDefault           Boolean  @default(false)
+  deliveryInstruction String?  @db.Text
+  notes               String?  @db.Text
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([isDefault])
+  @@map("customer_ship_tos")
 }

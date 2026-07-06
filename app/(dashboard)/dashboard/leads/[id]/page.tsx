@@ -22,6 +22,7 @@ import { getLeadById, type LeadDetailDTO } from "@/lib/leads";
 import { leadUploadUrl } from "@/lib/uploads";
 import { ActivityForm } from "../activity-form";
 import { ImageUploader } from "../image-uploader";
+import { ConvertLeadButton } from "./convert-lead-button";
 
 type PageParams = Promise<{ id: string }>;
 
@@ -62,9 +63,22 @@ export default async function LeadDetailPage({
           </div>
         </div>
         <div className="flex flex-wrap gap-2 text-xs text-muted sm:justify-end">
-          <MetricPill label="Value" value={formatLeadValue(lead.estimatedValue)} />
-          <MetricPill label="Activities" value={lead.activities.length} />
-          <MetricPill label="Images" value={lead.images.length} />
+          <div className="flex flex-wrap gap-2">
+            <MetricPill label="Value" value={formatLeadValue(lead.estimatedValue)} />
+            <MetricPill label="Activities" value={lead.activities.length} />
+            <MetricPill label="Images" value={lead.images.length} />
+          </div>
+          <div className="flex justify-end">
+            {lead.customerId ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/dashboard/customers/${lead.customerId}`}>
+                  View customer
+                </Link>
+              </Button>
+            ) : (
+              <ConvertLeadButton leadId={lead.id} />
+            )}
+          </div>
         </div>
       </div>
 
