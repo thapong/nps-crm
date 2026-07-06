@@ -80,8 +80,12 @@ const booleanInputSchema = z.preprocess((value) => {
     return value === 1;
   }
 
+  if (value === null || value === undefined) {
+    return false;
+  }
+
   if (typeof value !== "string") {
-    return value;
+    return false;
   }
 
   return ["on", "true", "1", "yes"].includes(value.trim().toLowerCase());
@@ -149,7 +153,7 @@ export const customerContactSchema = z
     phone: optionalTrimmedString,
     email: optionalEmailSchema,
     lineId: optionalTrimmedString,
-    type: optionalNormalizedEnum(customerContactTypeSchema),
+    type: optionalNormalizedEnum(customerContactTypeSchema).default("OTHER"),
     isPrimary: booleanInputSchema,
     notes: optionalTrimmedString,
   })

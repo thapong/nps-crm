@@ -148,6 +148,35 @@ describe("customerFormSchema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("treats null checkbox values as false", () => {
+    const formResult = customerFormSchema.parse({
+      customerType: "COMPANY",
+      companyName: "Acme Trading",
+      billingAddress: "99 Rama 9 Road",
+      status: "ACTIVE",
+      vatMode: "EXCLUDED",
+      withholdingTax: null,
+    });
+
+    const contactResult = customerContactSchema.parse({
+      name: "Jane",
+      phone: "0812345678",
+      email: "",
+      type: "OTHER",
+      isPrimary: null,
+    });
+
+    const shipToResult = customerShipToSchema.parse({
+      name: "Warehouse",
+      address: "99 Rama 9 Road",
+      isDefault: null,
+    });
+
+    expect(formResult.withholdingTax).toBe(false);
+    expect(contactResult.isPrimary).toBe(false);
+    expect(shipToResult.isDefault).toBe(false);
+  });
 });
 
 describe("customerContactSchema", () => {
