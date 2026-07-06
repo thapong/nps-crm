@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { requireSession, type CurrentUser } from "@/lib/auth";
 import { listCustomers, type CustomerListDTO } from "@/lib/customers";
-import { customerListFiltersSchema, type CustomerListFiltersInput } from "@/lib/validation/customers";
+import { customerListFiltersSchema } from "@/lib/validation/customers";
 import { DeleteCustomerButton } from "./delete-customer-button";
 import {
   CreateCustomerDialog,
@@ -20,13 +20,6 @@ import {
   type CustomerAssigneeOption,
 } from "./customer-dialogs";
 import { CustomerFilters } from "./customer-filters";
-
-const customerStatusValues = [
-  "ACTIVE",
-  "INACTIVE",
-  "HOLD",
-  "BLACKLIST",
-] as const;
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -163,7 +156,7 @@ function CustomerRow({
         <div className="space-y-0.5">
           <div className="font-medium">{customer.paymentTerms ?? "-"}</div>
           <div className="text-xs text-muted">
-            {customer.currency} · {customer.vatMode}
+            {customer.currency} / {customer.vatMode}
           </div>
         </div>
       </TableCell>
@@ -317,7 +310,7 @@ function kpiToneClass(tone: "total" | "active" | "hold" | "blacklisted") {
 function formatBranchSummary(customer: CustomerListDTO) {
   const branchParts = [customer.branchType, customer.branchName, customer.branchCode]
     .filter(Boolean)
-    .join(" · ");
+    .join(" / ");
 
   return branchParts || "No branch details";
 }
