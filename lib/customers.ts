@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma } from "@prisma/client";
 import { getPrisma } from "@/lib/prisma";
+import { buildLeadVisibilityWhere, type LeadActor } from "@/lib/leads";
 import type { CurrentUser } from "@/lib/auth";
 import type {
   CustomerContactInput,
@@ -80,9 +81,25 @@ export type CustomerCreateData = {
     id: string;
     createdById: string;
     assigneeId: string;
+    convertedFromLeadId?: string | null;
   } & CustomerFormInput;
   contact?: CustomerContactInput;
   shipTo?: CustomerShipToInput;
+};
+
+export type LeadConversionInput = {
+  id: string;
+  companyName: string;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  lineId: string | null;
+  province: string | null;
+  city: string | null;
+  address: string | null;
+  source: string | null;
+  notes: string | null;
+  assignee: CustomerUserRef | null;
 };
 
 const customerUserSelect = {
@@ -317,6 +334,7 @@ function toCustomerWriteData(data: CustomerCreateData["customer"]) {
     notes: data.notes ?? null,
     createdById: data.createdById,
     assigneeId: data.assigneeId,
+    convertedFromLeadId: data.convertedFromLeadId ?? null,
   };
 }
 
@@ -331,6 +349,7 @@ async function requireAccessibleCustomer(customerId: string, actor: CustomerActo
       id: true,
       createdById: true,
       assigneeId: true,
+      convertedFromLeadId: true,
     },
   });
 
@@ -372,6 +391,119 @@ export function buildCustomerCreateData(
     contact: children.contact,
     shipTo: children.shipTo,
   };
+}
+
+export function buildCustomerFromLeadData(
+  actor: CustomerActor,
+  lead: LeadConversionInput,
+  options: { date?: Date; sequence?: number } = {},
+) {
+  const base = buildCustomerCreateData(
+    actor,
+    {
+      customerType: "COMPANY",
+      companyName: lead.companyName,
+      taxId: undefined,
+      branchType: "HEAD_OFFICE",
+      branchCode: undefined,
+      branchName: undefined,
+      billingAddress: lead.address ?? lead.companyName,
+      billingProvince: lead.province ?? undefined,
+      billingCity: lead.city ?? undefined,
+      billingPostalCode: undefined,
+      source: lead.source ?? undefined,
+      status: "ACTIVE",
+      paymentTerms: undefined,
+      paymentMethod: undefined,
+      creditLimit: undefined,
+      priceLevel: undefined,
+      currency: "THB",
+      vatMode: "EXCLUDED",
+      withholdingTax: false,
+      defaultValidityDays: 15,
+      notes: lead.notes ?? undefined,
+      assigneeId: lead.assignee?.id ?? actor.id,
+    },
+    {
+      contact: {
+        name: lead.contactName ?? lead.companyName,
+        position: undefined,
+        department: undefined,
+        phone: lead.contactPhone ?? undefined,
+        email: lead.contactEmail ?? undefined,
+        lineId: lead.lineId ?? undefined,
+        type: "PURCHASING",
+        isPrimary: true,
+        notes: lead.notes ?? undefined,
+      },
+      shipTo: {
+        name: lead.companyName,
+        contactName: lead.contactName ?? undefined,
+        phone: lead.contactPhone ?? undefined,
+        address: lead.address ?? lead.companyName,
+        province: lead.province ?? undefined,
+        city: lead.city ?? undefined,
+        postalCode: undefined,
+        isDefault: true,
+        deliveryInstruction: undefined,
+        notes: lead.notes ?? undefined,
+      },
+    },
+    options,
+  );
+
+  return {
+    customer: {
+      ...base.customer,
+      convertedFromLeadId: lead.id,
+    },
+    contact: base.contact,
+    shipTo: base.shipTo,
+  };
+}
+
+async function requireAccessibleLeadForConversion(
+  prisma: Prisma.TransactionClient,
+  leadId: string,
+  actor: LeadActor,
+) {
+  const lead = await prisma.lead.findFirst({
+    where: {
+      id: leadId,
+      ...buildLeadVisibilityWhere(actor),
+    },
+    select: {
+      id: true,
+      customerId: true,
+      companyName: true,
+      contactName: true,
+      contactPhone: true,
+      contactEmail: true,
+      lineId: true,
+      province: true,
+      city: true,
+      address: true,
+      source: true,
+      notes: true,
+      assignee: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+
+  if (!lead) {
+    throw new Error("Lead not found.");
+  }
+
+  if (lead.customerId) {
+    throw new Error("Lead already converted.");
+  }
+
+  return lead;
 }
 
 export async function listCustomers(
@@ -462,6 +594,7 @@ export async function updateCustomer(
         id: customerId,
         createdById: existing.createdById,
         assigneeId: input.assigneeId ?? existing.assigneeId ?? actor.id,
+        convertedFromLeadId: existing.convertedFromLeadId,
       }),
     },
     select: customerDetailSelect,
@@ -516,6 +649,56 @@ export async function addCustomerShipTo(
 
   return prisma.customerShipTo.create({
     data: { ...input, customerId },
+  });
+}
+
+export async function convertLeadToCustomer(
+  actor: CustomerActor,
+  leadId: string,
+) {
+  const prisma = getPrisma();
+
+  return prisma.$transaction(async (tx) => {
+    const lead = await requireAccessibleLeadForConversion(tx, leadId, actor);
+    const date = new Date();
+    const prefix = customerCodePrefix(date);
+    const sequence = await tx.customer.count({
+      where: {
+        id: {
+          startsWith: prefix,
+        },
+      },
+    });
+    const data = buildCustomerFromLeadData(
+      actor,
+      {
+        ...lead,
+        assignee: lead.assignee,
+      },
+      {
+        date,
+        sequence: sequence + 1,
+      },
+    );
+
+    const customer = await tx.customer.create({
+      data: {
+        ...toCustomerWriteData(data.customer),
+        contacts: data.contact ? { create: data.contact } : undefined,
+        shipTos: data.shipTo ? { create: data.shipTo } : undefined,
+      },
+      select: customerDetailSelect,
+    });
+
+    await tx.lead.update({
+      where: { id: leadId },
+      data: {
+        status: "CONVERTED",
+        customerId: customer.id,
+      },
+    });
+
+    return toCustomerDetailDto(customer);
   });
 }
 

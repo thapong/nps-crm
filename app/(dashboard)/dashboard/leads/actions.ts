@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
+import { convertLeadToCustomer } from "@/lib/customers";
 import {
   addLeadActivity,
   createLead,
@@ -186,4 +188,24 @@ export async function addLeadActivityAction(
   revalidatePath("/dashboard/leads");
   revalidatePath(getLeadDetailPath(parsed.data.leadId));
   return { ok: true, message: "Activity added." };
+}
+
+export async function convertLeadToCustomerAction(formData: FormData) {
+  const leadIdResult = leadIdSchema.safeParse(formData.get("leadId"));
+
+  if (!leadIdResult.success) {
+    return;
+  }
+
+  const actor = await requireSession();
+
+  try {
+    const customer = await convertLeadToCustomer(actor, leadIdResult.data);
+    revalidatePath("/dashboard/leads");
+    revalidatePath(getLeadDetailPath(leadIdResult.data));
+    revalidatePath("/dashboard/customers");
+    redirect(`/dashboard/customers/${customer.id}`);
+  } catch {
+    return;
+  }
 }
