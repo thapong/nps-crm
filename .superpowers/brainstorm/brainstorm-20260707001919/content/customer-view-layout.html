@@ -1,0 +1,58 @@
+<h2>Customer Detail Direction</h2>
+<p class="subtitle">Pick the layout that would make contacts and ship-to locations easiest to review and edit day to day.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">A. Workspace Tabs</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Summary | Contacts | Ship-to | Quotation</div>
+          <div class="mock-content">
+            One customer page with tabs. Each tab shows a larger working area with table rows and edit actions.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Tabbed workspace</h3>
+      <p>Best when the team manages a lot of child records and needs room for tables, filters, and bulk scanning.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">B. Single Page Sections</div>
+        <div class="mockup-body">
+          <div class="mock-content">
+            Summary at top, then Contacts and Ship-to as stacked sections with inline cards and edit buttons.
+          </div>
+          <button class="mock-button">Edit section</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Single scrolling page</h3>
+      <p>Feels simple and fast for smaller customer records, but can get long when one customer has many contacts or delivery points.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">C. Master + Side Panel</div>
+        <div class="mockup-body">
+          <div style="display:flex;gap:12px">
+            <div class="mock-sidebar">Contacts / Ship-to list</div>
+            <div class="mock-content">Detail panel for the selected item with edit form</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>List with detail panel</h3>
+      <p>Good when users compare many records in one customer and want edits without leaving context.</p>
+    </div>
+  </div>
+</div>
