@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { convertLeadToCustomer } from "@/lib/customers";
+import { readOptionalFormString } from "@/lib/form-data";
 import {
   addLeadActivity,
   createLead,
@@ -50,7 +51,6 @@ export async function createLeadAction(
     estimatedValue: formData.get("estimatedValue"),
     status: formData.get("status"),
     assigneeId: formData.get("assigneeId"),
-    createdById: formData.get("createdById"),
   });
 
   if (!parsed.success) {
@@ -85,7 +85,7 @@ export async function updateLeadAction(
   formData: FormData,
 ): Promise<LeadActionState> {
   const parsed = createOrUpdateLeadSchema.safeParse({
-    leadId: formData.get("leadId"),
+    leadId: readOptionalFormString(formData, "leadId"),
     companyName: formData.get("companyName"),
     contactName: formData.get("contactName"),
     contactPhone: formData.get("contactPhone"),
@@ -99,7 +99,6 @@ export async function updateLeadAction(
     estimatedValue: formData.get("estimatedValue"),
     status: formData.get("status"),
     assigneeId: formData.get("assigneeId"),
-    createdById: formData.get("createdById"),
   });
 
   if (!parsed.success || !parsed.data.leadId) {

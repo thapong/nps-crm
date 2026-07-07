@@ -3,30 +3,54 @@ import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 import {
   ArrowLeft,
+  BadgeInfo,
   CalendarDays,
   CreditCard,
   MapPinned,
   Sparkles,
-  UserRound,
   Truck,
-  BadgeInfo,
+  UserRound,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { requireSession } from "@/lib/auth";
 import { getCustomerById, type CustomerDetailDTO } from "@/lib/customers";
-import { CustomerContactForm } from "./contact-form";
-import { CustomerShipToForm } from "./ship-to-form";
+import { DeleteCustomerContactButton } from "./contact-delete-button";
+import {
+  CreateContactDialog,
+  EditContactDialog,
+  SetPrimaryContactButton,
+} from "./contact-dialogs";
+import { CustomerDetailNav } from "./customer-detail-nav";
+import { readCustomerWorkspaceTab } from "./detail-tabs";
+import { DeleteCustomerShipToButton } from "./ship-to-delete-button";
+import {
+  CreateShipToDialog,
+  EditShipToDialog,
+  SetDefaultShipToButton,
+} from "./ship-to-dialogs";
 
 type PageParams = Promise<{ id: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function CustomerDetailPage({
   params,
+  searchParams,
 }: {
   params: PageParams;
+  searchParams?: SearchParams;
 }) {
   const session = await requireSession();
   const { id } = await params;
+  const currentTab = readCustomerWorkspaceTab(readParam((await searchParams)?.tab));
   const customer = await getCustomerById(session, id);
 
   if (!customer) {
@@ -51,8 +75,8 @@ export default async function CustomerDetailPage({
               </Badge>
             </div>
             <p className="text-sm text-muted">
-              {customer.id} · Created by {customer.createdBy.name}
-              {customer.assignee ? ` · Assigned to ${customer.assignee.name}` : ""}
+              {customer.id} | Created by {customer.createdBy.name}
+              {customer.assignee ? ` | Assigned to ${customer.assignee.name}` : ""}
             </p>
           </div>
         </div>
@@ -63,228 +87,305 @@ export default async function CustomerDetailPage({
         </div>
       </div>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)]">
-        <div className="space-y-4">
-          <section className="border border-panel-border bg-white shadow-sm">
-            <div className="border-b border-panel-border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    Summary
-                  </p>
-                  <h2 className="mt-1 text-base font-semibold">
-                    {customer.companyName}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted">
-                    Customer record {customer.id}
-                  </p>
-                </div>
-                <Sparkles className="mt-0.5 h-4 w-4 text-admin-orange" />
-              </div>
-              {customer.notes ? (
-                <p className="mt-3 max-w-3xl text-sm text-foreground">
-                  {customer.notes}
-                </p>
-              ) : null}
-            </div>
-            <div className="grid gap-3 p-4 sm:grid-cols-3">
-              <InfoStat label="Created" value={formatDate(customer.createdAt)} />
-              <InfoStat label="Updated" value={formatDate(customer.updatedAt)} />
-              <InfoStat label="Quotation days" value={customer.defaultValidityDays.toString()} />
-            </div>
-          </section>
+      <CustomerDetailNav customerId={customer.id} activeTab={currentTab} />
 
-          <section className="border border-panel-border bg-white shadow-sm">
-            <div className="border-b border-panel-border p-4">
-              <h2 className="text-sm font-semibold">Quotation defaults</h2>
-            </div>
-            <dl className="divide-y divide-panel-border text-sm">
-              <DetailRow label="Payment terms" value={customer.paymentTerms ?? "-"} icon={CreditCard} />
-              <DetailRow label="Payment method" value={customer.paymentMethod ?? "-"} icon={CreditCard} />
-              <DetailRow
-                label="Credit limit"
-                value={formatCurrency(customer.creditLimit)}
-                icon={CreditCard}
-              />
-              <DetailRow label="Price level" value={customer.priceLevel ?? "-"} icon={BadgeInfo} />
-              <DetailRow label="Currency" value={customer.currency} icon={BadgeInfo} />
-              <DetailRow label="VAT mode" value={customer.vatMode} icon={BadgeInfo} />
-              <DetailRow
-                label="Withholding tax"
-                value={customer.withholdingTax ? "Enabled" : "Disabled"}
-                icon={BadgeInfo}
-              />
-              <DetailRow
-                label="Validity days"
-                value={customer.defaultValidityDays.toString()}
-                icon={CalendarDays}
-              />
-            </dl>
-          </section>
-
-          <section className="border border-panel-border bg-white shadow-sm">
-            <div className="border-b border-panel-border p-4">
-              <h2 className="text-sm font-semibold">Billing information</h2>
-            </div>
-            <dl className="divide-y divide-panel-border text-sm">
-              <DetailRow label="Tax ID" value={customer.taxId ?? "-"} icon={BadgeInfo} />
-              <DetailRow
-                label="Branch"
-                value={formatBranch(customer)}
-                icon={MapPinned}
-              />
-              <DetailRow
-                label="Billing address"
-                value={formatBillingAddress(customer)}
-                icon={MapPinned}
-              />
-              <DetailRow label="Source" value={customer.source ?? "-"} icon={Sparkles} />
-            </dl>
-          </section>
-        </div>
-
-        <div className="space-y-4">
-          <section className="border border-panel-border bg-white shadow-sm">
-            <div className="border-b border-panel-border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold">Contacts</h2>
-                  <p className="mt-1 text-xs text-muted">
-                    Primary contacts appear first.
-                  </p>
-                </div>
-                <UserRound className="h-4 w-4 text-admin-orange" />
-              </div>
-            </div>
-            <div className="p-4">
-              {customer.contacts.length > 0 ? (
-                <div className="space-y-3">
-                  {customer.contacts.map((contact) => (
-                    <div
-                      key={contact.id}
-                      className="rounded-sm border border-panel-border bg-workspace p-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold">{contact.name}</p>
-                            <Badge className={contactBadgeClass(contact.isPrimary)}>
-                              {contact.isPrimary ? "Primary" : contact.type}
-                            </Badge>
-                          </div>
-                          <p className="text-xs text-muted">
-                            {contact.position ?? "-"}
-                            {contact.department ? ` · ${contact.department}` : ""}
-                          </p>
-                        </div>
-                        <div className="text-right text-xs text-muted">
-                          {contact.phone ? <p>{contact.phone}</p> : null}
-                          {contact.email ? <p>{contact.email}</p> : null}
-                          {contact.lineId ? <p>{contact.lineId}</p> : null}
-                        </div>
-                      </div>
-                      {contact.notes ? (
-                        <p className="mt-2 text-xs text-muted">{contact.notes}</p>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={UserRound}
-                  title="No contacts yet"
-                  description="Add the people who approve, order, and receive quotations."
-                />
-              )}
-            </div>
-            <div className="border-t border-panel-border p-4">
-              <CustomerContactForm customerId={customer.id} />
-            </div>
-          </section>
-
-          <section className="border border-panel-border bg-white shadow-sm">
-            <div className="border-b border-panel-border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold">Ship-to locations</h2>
-                  <p className="mt-1 text-xs text-muted">
-                    Keep every delivery location on file.
-                  </p>
-                </div>
-                <Truck className="h-4 w-4 text-admin-orange" />
-              </div>
-            </div>
-            <div className="p-4">
-              {customer.shipTos.length > 0 ? (
-                <div className="space-y-3">
-                  {customer.shipTos.map((shipTo) => (
-                    <div
-                      key={shipTo.id}
-                      className="rounded-sm border border-panel-border bg-workspace p-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold">{shipTo.name}</p>
-                            <Badge className={shipToBadgeClass(shipTo.isDefault)}>
-                              {shipTo.isDefault ? "Default" : "Ship-to"}
-                            </Badge>
-                          </div>
-                          <p className="text-xs text-muted">
-                            {shipTo.contactName ?? "-"}
-                            {shipTo.phone ? ` · ${shipTo.phone}` : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <p className="mt-2 text-xs text-muted">{formatShipToAddress(shipTo)}</p>
-                      {shipTo.deliveryInstruction ? (
-                        <p className="mt-1 text-xs text-muted">
-                          {shipTo.deliveryInstruction}
-                        </p>
-                      ) : null}
-                      {shipTo.notes ? (
-                        <p className="mt-1 text-xs text-muted">{shipTo.notes}</p>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={Truck}
-                  title="No ship-to locations yet"
-                  description="Add every branch, warehouse, or receiving point."
-                />
-              )}
-            </div>
-            <div className="border-t border-panel-border p-4">
-              <CustomerShipToForm customerId={customer.id} />
-            </div>
-          </section>
-
-          <section className="border border-panel-border bg-white shadow-sm">
-            <div className="border-b border-panel-border p-4">
-              <h2 className="text-sm font-semibold">Ownership</h2>
-            </div>
-            <dl className="divide-y divide-panel-border text-sm">
-              <DetailRow
-                label="Created by"
-                value={`${customer.createdBy.name} · ${customer.createdBy.email}`}
-                icon={UserRound}
-              />
-              <DetailRow
-                label="Assignee"
-                value={
-                  customer.assignee
-                    ? `${customer.assignee.name} · ${customer.assignee.email}`
-                    : "Unassigned"
-                }
-                icon={UserRound}
-              />
-            </dl>
-          </section>
-        </div>
-      </section>
+      {currentTab === "summary" ? <SummaryTab customer={customer} /> : null}
+      {currentTab === "contacts" ? <ContactsTab customer={customer} /> : null}
+      {currentTab === "ship-to" ? <ShipToTab customer={customer} /> : null}
+      {currentTab === "quotation" ? <QuotationTab customer={customer} /> : null}
     </div>
+  );
+}
+
+function SummaryTab({ customer }: { customer: CustomerDetailDTO }) {
+  return (
+    <section className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,0.7fr)]">
+      <div className="space-y-4">
+        <section className="border border-panel-border bg-white shadow-sm">
+          <div className="border-b border-panel-border p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Summary
+                </p>
+                <h2 className="mt-1 text-base font-semibold">{customer.companyName}</h2>
+                <p className="mt-1 text-sm text-muted">Customer record {customer.id}</p>
+              </div>
+              <Sparkles className="mt-0.5 h-4 w-4 text-admin-orange" />
+            </div>
+            {customer.notes ? (
+              <p className="mt-3 max-w-3xl text-sm text-foreground">
+                {customer.notes}
+              </p>
+            ) : null}
+          </div>
+          <div className="grid gap-3 p-4 sm:grid-cols-3">
+            <InfoStat label="Created" value={formatDate(customer.createdAt)} />
+            <InfoStat label="Updated" value={formatDate(customer.updatedAt)} />
+            <InfoStat
+              label="Quotation days"
+              value={customer.defaultValidityDays.toString()}
+            />
+          </div>
+        </section>
+
+        <section className="border border-panel-border bg-white shadow-sm">
+          <div className="border-b border-panel-border p-4">
+            <h2 className="text-sm font-semibold">Billing information</h2>
+          </div>
+          <dl className="divide-y divide-panel-border text-sm">
+            <DetailRow
+              label="Billing address"
+              value={formatBillingAddress(customer)}
+              icon={MapPinned}
+            />
+            <DetailRow label="Branch" value={formatBranch(customer)} icon={MapPinned} />
+            <DetailRow label="Tax ID" value={customer.taxId ?? "-"} icon={BadgeInfo} />
+            <DetailRow label="Source" value={customer.source ?? "-"} icon={Sparkles} />
+          </dl>
+        </section>
+      </div>
+
+      <div className="space-y-4">
+        <section className="border border-panel-border bg-white shadow-sm">
+          <div className="border-b border-panel-border p-4">
+            <h2 className="text-sm font-semibold">Ownership</h2>
+          </div>
+          <dl className="divide-y divide-panel-border text-sm">
+            <DetailRow
+              label="Created by"
+              value={`${customer.createdBy.name} | ${customer.createdBy.email}`}
+              icon={UserRound}
+            />
+            <DetailRow
+              label="Assignee"
+              value={
+                customer.assignee
+                  ? `${customer.assignee.name} | ${customer.assignee.email}`
+                  : "Unassigned"
+              }
+              icon={UserRound}
+            />
+            <DetailRow label="Status" value={customer.status} icon={BadgeInfo} />
+            <DetailRow
+              label="Customer type"
+              value={formatEnumLabel(customer.customerType)}
+              icon={BadgeInfo}
+            />
+          </dl>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function ContactsTab({ customer }: { customer: CustomerDetailDTO }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-semibold">Contacts</h2>
+          <p className="text-sm text-muted">
+            Keep the ordering, accounting, and delivery contacts current.
+          </p>
+        </div>
+        <CreateContactDialog customerId={customer.id} />
+      </div>
+
+      <section className="rounded-sm border border-panel-border bg-white shadow-sm">
+        <Table className="min-w-[72rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Phone</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Department</TableHead>
+              <TableHead>Primary</TableHead>
+              <TableHead>Updated</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {customer.contacts.map((contact) => (
+              <TableRow key={contact.id}>
+                <TableCell>
+                  <div className="space-y-0.5">
+                    <div className="font-medium">{contact.name}</div>
+                    <div className="text-xs text-muted">{contact.position ?? "-"}</div>
+                  </div>
+                </TableCell>
+                <TableCell>{formatEnumLabel(contact.type)}</TableCell>
+                <TableCell>{contact.phone ?? "-"}</TableCell>
+                <TableCell>{contact.email ?? "-"}</TableCell>
+                <TableCell>{contact.department ?? "-"}</TableCell>
+                <TableCell>
+                  <Badge className={contactBadgeClass(contact.isPrimary)}>
+                    {contact.isPrimary ? "Primary" : "No"}
+                  </Badge>
+                </TableCell>
+                <TableCell>{formatDate(contact.updatedAt)}</TableCell>
+                <TableCell className="text-right">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {!contact.isPrimary ? (
+                      <SetPrimaryContactButton
+                        customerId={customer.id}
+                        contactId={contact.id}
+                      />
+                    ) : null}
+                    <EditContactDialog customerId={customer.id} contact={contact} />
+                    <DeleteCustomerContactButton
+                      customerId={customer.id}
+                      contactId={contact.id}
+                      contactLabel={contact.name}
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+            {customer.contacts.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} className="py-10 text-center text-muted">
+                  No contacts found for this customer.
+                </TableCell>
+              </TableRow>
+            ) : null}
+          </TableBody>
+        </Table>
+      </section>
+    </section>
+  );
+}
+
+function ShipToTab({ customer }: { customer: CustomerDetailDTO }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-semibold">Ship-to locations</h2>
+          <p className="text-sm text-muted">
+            Maintain every delivery point and default receiving address.
+          </p>
+        </div>
+        <CreateShipToDialog customerId={customer.id} />
+      </div>
+
+      <section className="rounded-sm border border-panel-border bg-white shadow-sm">
+        <Table className="min-w-[78rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Contact</TableHead>
+              <TableHead>Phone</TableHead>
+              <TableHead>Address</TableHead>
+              <TableHead>Default</TableHead>
+              <TableHead>Updated</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {customer.shipTos.map((shipTo) => (
+              <TableRow key={shipTo.id}>
+                <TableCell className="font-medium">{shipTo.name}</TableCell>
+                <TableCell>{shipTo.contactName ?? "-"}</TableCell>
+                <TableCell>{shipTo.phone ?? "-"}</TableCell>
+                <TableCell>
+                  <div className="max-w-[24rem] text-sm text-foreground">
+                    {formatShipToAddress(shipTo)}
+                  </div>
+                  {shipTo.deliveryInstruction ? (
+                    <div className="mt-1 text-xs text-muted">
+                      {shipTo.deliveryInstruction}
+                    </div>
+                  ) : null}
+                </TableCell>
+                <TableCell>
+                  <Badge className={shipToBadgeClass(shipTo.isDefault)}>
+                    {shipTo.isDefault ? "Default" : "No"}
+                  </Badge>
+                </TableCell>
+                <TableCell>{formatDate(shipTo.updatedAt)}</TableCell>
+                <TableCell className="text-right">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {!shipTo.isDefault ? (
+                      <SetDefaultShipToButton
+                        customerId={customer.id}
+                        shipToId={shipTo.id}
+                      />
+                    ) : null}
+                    <EditShipToDialog customerId={customer.id} shipTo={shipTo} />
+                    <DeleteCustomerShipToButton
+                      customerId={customer.id}
+                      shipToId={shipTo.id}
+                      shipToLabel={shipTo.name}
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+            {customer.shipTos.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center text-muted">
+                  No ship-to locations found for this customer.
+                </TableCell>
+              </TableRow>
+            ) : null}
+          </TableBody>
+        </Table>
+      </section>
+    </section>
+  );
+}
+
+function QuotationTab({ customer }: { customer: CustomerDetailDTO }) {
+  return (
+    <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)]">
+      <section className="border border-panel-border bg-white shadow-sm">
+        <div className="border-b border-panel-border p-4">
+          <h2 className="text-sm font-semibold">Quotation defaults</h2>
+        </div>
+        <dl className="divide-y divide-panel-border text-sm">
+          <DetailRow label="Payment terms" value={customer.paymentTerms ?? "-"} icon={CreditCard} />
+          <DetailRow label="Payment method" value={customer.paymentMethod ?? "-"} icon={CreditCard} />
+          <DetailRow
+            label="Credit limit"
+            value={formatCurrency(customer.creditLimit)}
+            icon={CreditCard}
+          />
+          <DetailRow label="Price level" value={customer.priceLevel ?? "-"} icon={BadgeInfo} />
+          <DetailRow label="Currency" value={customer.currency} icon={BadgeInfo} />
+          <DetailRow label="VAT mode" value={customer.vatMode} icon={BadgeInfo} />
+          <DetailRow
+            label="Withholding tax"
+            value={customer.withholdingTax ? "Enabled" : "Disabled"}
+            icon={BadgeInfo}
+          />
+          <DetailRow
+            label="Validity days"
+            value={customer.defaultValidityDays.toString()}
+            icon={CalendarDays}
+          />
+        </dl>
+      </section>
+
+      <section className="border border-panel-border bg-white shadow-sm">
+        <div className="border-b border-panel-border p-4">
+          <h2 className="text-sm font-semibold">Delivery defaults</h2>
+        </div>
+        <dl className="divide-y divide-panel-border text-sm">
+          <DetailRow
+            label="Default ship-to"
+            value={customer.defaultShipTo?.name ?? "-"}
+            icon={Truck}
+          />
+          <DetailRow
+            label="Primary contact"
+            value={customer.primaryContact?.name ?? "-"}
+            icon={UserRound}
+          />
+        </dl>
+      </section>
+    </section>
   );
 }
 
@@ -342,26 +443,6 @@ function DetailRow({
   );
 }
 
-function EmptyState({
-  icon: Icon,
-  title,
-  description,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex flex-col items-start gap-2 rounded-sm border border-dashed border-panel-border bg-workspace px-4 py-5">
-      <Icon className="h-4 w-4 text-muted" />
-      <div className="space-y-1">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="text-xs text-muted">{description}</p>
-      </div>
-    </div>
-  );
-}
-
 function formatBillingAddress(customer: CustomerDetailDTO) {
   return [
     customer.billingAddress,
@@ -380,12 +461,10 @@ function formatBranch(customer: CustomerDetailDTO) {
     customer.branchCode,
   ]
     .filter(Boolean)
-    .join(" · ") || "No branch details";
+    .join(" | ") || "No branch details";
 }
 
-function formatShipToAddress(
-  shipTo: CustomerDetailDTO["shipTos"][number],
-) {
+function formatShipToAddress(shipTo: CustomerDetailDTO["shipTos"][number]) {
   return [
     shipTo.address,
     shipTo.city,
@@ -436,4 +515,16 @@ function shipToBadgeClass(isDefault: boolean) {
   return isDefault
     ? "bg-admin-orange/10 text-admin-orange"
     : "bg-tile-blue/10 text-tile-blue";
+}
+
+function readParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function formatEnumLabel(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(" ");
 }

@@ -56,7 +56,10 @@ export default async function LeadsPage({
             without losing the admin chrome.
           </p>
         </div>
-        <CreateLeadDialog assigneeOptions={assigneeOptions}>
+        <CreateLeadDialog
+          assigneeOptions={assigneeOptions}
+          defaultAssigneeId={session.id}
+        >
           <Button type="button">
             <Plus className="h-4 w-4" />
             Create Lead

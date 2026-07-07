@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eye, Plus } from "lucide-react";
+import { Edit3, Eye, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,6 @@ import { customerListFiltersSchema } from "@/lib/validation/customers";
 import { DeleteCustomerButton } from "./delete-customer-button";
 import {
   CreateCustomerDialog,
-  EditCustomerDialog,
   type CustomerAssigneeOption,
 } from "./customer-dialogs";
 import { CustomerFilters } from "./customer-filters";
@@ -31,7 +30,7 @@ export default async function CustomersPage({
   const session = await requireSession();
   const params = (await searchParams) ?? {};
   const filters = readFilters(params);
-  const customers = await listCustomers(session, filters);
+  const customers: CustomerListDTO[] = await listCustomers(session, filters);
   const assigneeOptions = buildAssigneeOptions(customers, session);
   const totals = buildCustomerTotals(customers);
 
@@ -85,7 +84,6 @@ export default async function CustomersPage({
               <CustomerRow
                 key={customer.id}
                 customer={customer}
-                assigneeOptions={assigneeOptions}
               />
             ))}
             {customers.length === 0 ? (
@@ -104,10 +102,8 @@ export default async function CustomersPage({
 
 function CustomerRow({
   customer,
-  assigneeOptions,
 }: {
   customer: CustomerListDTO;
-  assigneeOptions: CustomerAssigneeOption[];
 }) {
   return (
     <TableRow>
@@ -181,7 +177,12 @@ function CustomerRow({
               View
             </Link>
           </Button>
-          <EditCustomerDialog customer={customer} assigneeOptions={assigneeOptions} />
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/dashboard/customers/${customer.id}/edit`}>
+              <Edit3 className="h-4 w-4" />
+              Edit
+            </Link>
+          </Button>
           <DeleteCustomerButton
             customerId={customer.id}
             customerLabel={customer.companyName}

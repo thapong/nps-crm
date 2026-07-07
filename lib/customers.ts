@@ -632,6 +632,82 @@ export async function addCustomerContact(
   });
 }
 
+export async function updateCustomerContact(
+  actor: CustomerActor,
+  customerId: string,
+  contactId: string,
+  input: CustomerContactInput,
+) {
+  const prisma = getPrisma();
+  await requireAccessibleCustomer(customerId, actor);
+
+  const contact = await prisma.customerContact.findFirst({
+    where: { id: contactId, customerId },
+  });
+
+  if (!contact) {
+    throw new Error("Contact not found.");
+  }
+
+  if (input.isPrimary) {
+    await prisma.customerContact.updateMany({
+      where: { customerId },
+      data: { isPrimary: false },
+    });
+  }
+
+  return prisma.customerContact.update({
+    where: { id: contactId },
+    data: input,
+  });
+}
+
+export async function deleteCustomerContact(
+  actor: CustomerActor,
+  customerId: string,
+  contactId: string,
+) {
+  const prisma = getPrisma();
+  await requireAccessibleCustomer(customerId, actor);
+
+  const contact = await prisma.customerContact.findFirst({
+    where: { id: contactId, customerId },
+  });
+
+  if (!contact) {
+    throw new Error("Contact not found.");
+  }
+
+  await prisma.customerContact.delete({ where: { id: contactId } });
+}
+
+export async function setPrimaryCustomerContact(
+  actor: CustomerActor,
+  customerId: string,
+  contactId: string,
+) {
+  const prisma = getPrisma();
+  await requireAccessibleCustomer(customerId, actor);
+
+  const contact = await prisma.customerContact.findFirst({
+    where: { id: contactId, customerId },
+  });
+
+  if (!contact) {
+    throw new Error("Contact not found.");
+  }
+
+  await prisma.customerContact.updateMany({
+    where: { customerId },
+    data: { isPrimary: false },
+  });
+
+  return prisma.customerContact.update({
+    where: { id: contactId },
+    data: { isPrimary: true },
+  });
+}
+
 export async function addCustomerShipTo(
   actor: CustomerActor,
   customerId: string,
@@ -649,6 +725,82 @@ export async function addCustomerShipTo(
 
   return prisma.customerShipTo.create({
     data: { ...input, customerId },
+  });
+}
+
+export async function updateCustomerShipTo(
+  actor: CustomerActor,
+  customerId: string,
+  shipToId: string,
+  input: CustomerShipToInput,
+) {
+  const prisma = getPrisma();
+  await requireAccessibleCustomer(customerId, actor);
+
+  const shipTo = await prisma.customerShipTo.findFirst({
+    where: { id: shipToId, customerId },
+  });
+
+  if (!shipTo) {
+    throw new Error("Ship-to location not found.");
+  }
+
+  if (input.isDefault) {
+    await prisma.customerShipTo.updateMany({
+      where: { customerId },
+      data: { isDefault: false },
+    });
+  }
+
+  return prisma.customerShipTo.update({
+    where: { id: shipToId },
+    data: input,
+  });
+}
+
+export async function deleteCustomerShipTo(
+  actor: CustomerActor,
+  customerId: string,
+  shipToId: string,
+) {
+  const prisma = getPrisma();
+  await requireAccessibleCustomer(customerId, actor);
+
+  const shipTo = await prisma.customerShipTo.findFirst({
+    where: { id: shipToId, customerId },
+  });
+
+  if (!shipTo) {
+    throw new Error("Ship-to location not found.");
+  }
+
+  await prisma.customerShipTo.delete({ where: { id: shipToId } });
+}
+
+export async function setDefaultCustomerShipTo(
+  actor: CustomerActor,
+  customerId: string,
+  shipToId: string,
+) {
+  const prisma = getPrisma();
+  await requireAccessibleCustomer(customerId, actor);
+
+  const shipTo = await prisma.customerShipTo.findFirst({
+    where: { id: shipToId, customerId },
+  });
+
+  if (!shipTo) {
+    throw new Error("Ship-to location not found.");
+  }
+
+  await prisma.customerShipTo.updateMany({
+    where: { customerId },
+    data: { isDefault: false },
+  });
+
+  return prisma.customerShipTo.update({
+    where: { id: shipToId },
+    data: { isDefault: true },
   });
 }
 

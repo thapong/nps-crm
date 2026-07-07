@@ -197,7 +197,7 @@ function EditCustomerDialogState({
   );
 }
 
-function CustomerForm({
+export function CustomerForm({
   action,
   state,
   pending,

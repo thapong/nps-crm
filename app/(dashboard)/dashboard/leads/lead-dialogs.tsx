@@ -35,9 +35,11 @@ export type LeadAssigneeOption = {
 
 export function CreateLeadDialog({
   assigneeOptions,
+  defaultAssigneeId,
   children,
 }: {
   assigneeOptions: LeadAssigneeOption[];
+  defaultAssigneeId: string;
   children: ReactNode;
 }) {
   const [requestedOpen, setRequestedOpen] = useState(false);
@@ -57,6 +59,7 @@ export function CreateLeadDialog({
       requestedOpen={requestedOpen}
       onOpenChange={handleOpenChange}
       assigneeOptions={assigneeOptions}
+      defaultAssigneeId={defaultAssigneeId}
     >
       {children}
     </CreateLeadDialogState>
@@ -67,11 +70,13 @@ function CreateLeadDialogState({
   requestedOpen,
   onOpenChange,
   assigneeOptions,
+  defaultAssigneeId,
   children,
 }: {
   requestedOpen: boolean;
   onOpenChange: (open: boolean) => void;
   assigneeOptions: LeadAssigneeOption[];
+  defaultAssigneeId: string;
   children: ReactNode;
 }) {
   const [state, action, pending] = useActionState(
@@ -99,6 +104,7 @@ function CreateLeadDialogState({
           submitLabel="Create lead"
           assigneeOptions={assigneeOptions}
           assigneePlaceholder="Assign to current user"
+          defaultAssigneeId={defaultAssigneeId}
           statusDefault="NEW"
         />
       </DialogContent>
@@ -179,6 +185,7 @@ function EditLeadDialogState({
           lead={lead}
           assigneeOptions={assigneeOptions}
           assigneePlaceholder="Keep current assignee"
+          onCancel={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>
@@ -193,7 +200,9 @@ function LeadForm({
   lead,
   assigneeOptions,
   assigneePlaceholder,
+  defaultAssigneeId,
   statusDefault,
+  onCancel,
 }: {
   action: (formData: FormData) => void;
   state: LeadActionState;
@@ -202,7 +211,9 @@ function LeadForm({
   lead?: LeadListDTO;
   assigneeOptions: LeadAssigneeOption[];
   assigneePlaceholder: string;
+  defaultAssigneeId?: string;
   statusDefault?: LeadListDTO["status"];
+  onCancel?: () => void;
 }) {
   const formId = lead ? `lead-${lead.id}` : "lead-new";
 
@@ -339,7 +350,7 @@ function LeadForm({
           <select
             id={`${formId}-assigneeId`}
             name="assigneeId"
-            defaultValue={lead?.assignee?.id ?? ""}
+            defaultValue={lead?.assignee?.id ?? defaultAssigneeId ?? ""}
             className="h-9 w-full rounded-md border border-panel-border bg-white px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">{assigneePlaceholder}</option>
@@ -382,7 +393,12 @@ function LeadForm({
         <FieldError errors={state.fieldErrors?.notes} />
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {onCancel ? (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        ) : null}
         <Button type="submit" disabled={pending}>
           {pending ? "Saving..." : submitLabel}
         </Button>
