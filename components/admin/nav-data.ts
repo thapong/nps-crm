@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings, Users } from "lucide-react";
+import { Building2, LayoutDashboard, Settings, Target, Users } from "lucide-react";
 
 type UserRole = "ADMIN" | "USER";
 
@@ -12,6 +12,16 @@ export const adminNavItems = [
     label: "Settings",
     icon: Settings,
     children: [
+      {
+        href: "/dashboard/customers",
+        label: "Customers",
+        icon: Building2,
+      },
+      {
+        href: "/dashboard/leads",
+        label: "Leads",
+        icon: Target,
+      },
       {
         href: "/dashboard/users",
         label: "Users",

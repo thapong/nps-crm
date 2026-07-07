@@ -1,6 +1,6 @@
 # Web Application Starter
 
-Reusable Next.js starter with Prisma/MySQL login, protected dashboard, user management, roles, statuses, and a Magento-inspired admin theme with a collapsible sidebar.
+Reusable Next.js starter with Prisma/MySQL login, protected dashboard, user management, CRM leads, roles, statuses, and a Magento-inspired admin theme with a collapsible sidebar.
 
 ## Stack
 
@@ -84,6 +84,35 @@ Statuses:
 
 Users are not hard-deleted from the UI. Admins control access through status changes.
 
+## CRM Leads
+
+Lead pages:
+
+- `/dashboard/leads` for the lead list, filters, and create/edit actions.
+- `/dashboard/leads/[id]` for the lead detail view, activity timeline, and image uploads.
+
+Ownership rules:
+
+- `ADMIN` sees all leads.
+- `USER` sees only the leads they created.
+
+Supported lead statuses:
+
+- `NEW`
+- `CONTACTED`
+- `QUALIFIED`
+- `LOST`
+- `CONVERTED`
+
+Supported activity types:
+
+- `NOTE`
+- `CALL`
+- `EMAIL`
+- `MEETING`
+
+Lead images are stored under `public/uploads/leads/[leadId]/` and served through `/api/leads/[id]/images`.
+
 ## Scripts
 
 ```bash
@@ -106,3 +135,4 @@ npx prisma generate
 ```
 
 `npx prisma migrate dev --name init` requires a reachable MySQL database configured by `DATABASE_URL`.
+`npm test`, `npm run lint`, `npm run build`, and `npx prisma generate` are the current verification commands for the finished starter.
